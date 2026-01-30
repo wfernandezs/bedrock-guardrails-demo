@@ -1,0 +1,44 @@
+service: bedrock-guardrails-demo
+
+build:
+  esbuild:
+    bundle: true
+    minify: false
+    sourcemap: true
+    target: node20
+    platform: node
+    format: esm
+
+provider:
+  name: aws
+  runtime: nodejs20.x
+  region: us-east-1
+  stage: dev
+  iam:
+    role:
+      statements:
+        - Effect: "Allow"
+          Action:
+            - "bedrock:InvokeModel"
+          Resource:
+            - "arn:aws:bedrock:*:*:inference-profile/*"
+            - "arn:aws:bedrock:*::foundation-model/*"
+        - Effect: "Allow"
+          Action:
+            - "bedrock:ApplyGuardrail"
+          Resource:
+            - "arn:aws:bedrock:${aws:region}:${aws:accountId}:guardrail/${env:GUARDRAIL_ID}"
+
+plugins:
+  - serverless-dotenv-plugin
+
+functions:
+  guardrailInvoke:
+    handler: handler.invoke
+    timeout: 30
+    memorySize: 512
+    events:
+      - http:
+          path: invoke
+          method: POST
+          cors: true
